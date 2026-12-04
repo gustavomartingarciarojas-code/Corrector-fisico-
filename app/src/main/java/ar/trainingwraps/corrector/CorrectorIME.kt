@@ -50,6 +50,9 @@ class CorrectorIME : InputMethodService() {
         Toast.makeText(this, "Corrector físico activo", Toast.LENGTH_SHORT).show()
     }
 
+    /** Nunca pasar a la pantalla blanca completa de edición (aparecía al tocar un campo con la tablet en horizontal). */
+    override fun onEvaluateFullscreenMode(): Boolean = false
+
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
         limpiarUltima()
