@@ -31,5 +31,11 @@
             android:name=".Instalador"
             android:exported="false" />
 
+        <provider
+            android:name=".ApkProvider"
+            android:authorities="ar.trainingwraps.misapps.apk"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
     </application>
 </manifest>

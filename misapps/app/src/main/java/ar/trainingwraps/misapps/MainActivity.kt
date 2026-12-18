@@ -1,6 +1,7 @@
 package ar.trainingwraps.misapps
 
 import android.app.Activity
+import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -78,6 +79,17 @@ class MainActivity : Activity() {
         })
         lista = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         columna.addView(lista)
+
+        columna.addView(TextView(this).apply {
+            text = "Pasar Mis apps a otro equipo (por ejemplo, al celular) sin Chrome: tocá el botón, elegí Quick Share y el equipo. En el otro equipo aceptá el archivo, abrilo y tocá Instalar."
+            textSize = 15f
+            setTextColor(TEXTO_SUAVE)
+            setPadding(0, 48, 0, 12)
+        })
+        columna.addView(Button(this).apply {
+            text = "Pasar Mis apps al celular (Quick Share)"
+            setOnClickListener { pasarAlCelular() }
+        })
 
         val raiz = ScrollView(this).apply {
             setBackgroundColor(FONDO)
@@ -192,6 +204,21 @@ class MainActivity : Activity() {
             lista.addView(tarjeta, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = 24 })
+        }
+    }
+
+    private fun pasarAlCelular() {
+        try {
+            val uri = ApkProvider.preparar(this)
+            val enviar = Intent(Intent.ACTION_SEND).apply {
+                type = ApkProvider.MIME
+                putExtra(Intent.EXTRA_STREAM, uri)
+                clipData = ClipData.newRawUri("mis-apps.apk", uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(enviar, "Pasar Mis apps a…"))
+        } catch (e: Exception) {
+            android.widget.Toast.makeText(this, "No se pudo preparar: ${e.message}", android.widget.Toast.LENGTH_LONG).show()
         }
     }
 
