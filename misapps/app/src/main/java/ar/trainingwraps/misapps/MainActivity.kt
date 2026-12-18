@@ -49,6 +49,23 @@ class MainActivity : Activity() {
             setTextColor(TEXTO_SUAVE)
             setPadding(0, 4, 0, 24)
         })
+        columna.addView(TextView(this).apply {
+            text = """
+                Cómo se lee cada app:
+                • Instalada: la versión que tenés en este equipo.
+                • Disponible: la última versión publicada en GitHub.
+                • Verde "Al día": las dos son iguales, no hay nada nuevo.
+                • Naranja "HAY VERSIÓN NUEVA": tocá ACTUALIZAR y se baja e instala sola, sin Chrome.
+
+                Los botones:
+                • ACTUALIZAR: aparece solo cuando hay una versión nueva.
+                • REINSTALAR: ya tenés la última; la vuelve a instalar igual.
+                • INSTALAR: la app no está en este equipo.
+            """.trimIndent()
+            textSize = 15f
+            setTextColor(TEXTO_SUAVE)
+            setPadding(0, 0, 0, 24)
+        })
         aviso = TextView(this).apply {
             textSize = 16f
             setTextColor(Color.WHITE)
@@ -93,7 +110,7 @@ class MainActivity : Activity() {
             aviso.visibility = View.GONE
         } else {
             aviso.visibility = View.VISIBLE
-            aviso.text = "⚠ Falta un permiso (se da una sola vez): al tocar Actualizar se abre la pantalla de Android; activá \"Permitir desde esta fuente\" y volvé con la flecha atrás."
+            aviso.text = "⚠ Falta un permiso (se da una sola vez): tocá cualquier botón de abajo (por ejemplo REINSTALAR en Corrector físico). Se abre la pantalla de Android: activá \"Permitir desde esta fuente\", volvé con la flecha atrás y tocá el botón otra vez."
             aviso.setBackgroundColor(0xFF8A4B00.toInt())
         }
     }
