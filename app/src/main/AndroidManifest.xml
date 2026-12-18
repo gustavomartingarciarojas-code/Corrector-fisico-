@@ -19,6 +19,21 @@
                 android:resource="@xml/method" />
         </service>
 
+        <!-- v1.13: "Agregar al diccionario" en el menú del texto seleccionado. -->
+        <activity
+            android:name=".AgregarPalabraActivity"
+            android:label="Agregar al diccionario"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".MainActivity"
             android:exported="true">

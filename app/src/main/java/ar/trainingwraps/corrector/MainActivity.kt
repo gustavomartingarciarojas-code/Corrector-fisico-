@@ -72,7 +72,7 @@ class MainActivity : Activity() {
                 2. Tocá "Elegir teclado" y seleccioná "Corrector físico".
                 3. Listo: escribí con tu teclado Bluetooth. Corrige al apretar espacio.
 
-                Si una palabra no querés que la corrija nunca (argentinismo, nombre, marca, término del rubro), agregala abajo en "Mis palabras". Retroceso borra normal: no guarda nada.
+                Si una palabra no querés que la corrija nunca (argentinismo, nombre, marca, término del rubro): seleccionala en cualquier app y elegí "Agregar al diccionario" en el menú, o escribila abajo en "Mis palabras". Retroceso borra normal: no guarda nada.
 
                 En Chrome (claude.ai): Enter envía el mensaje y Shift + Enter hace un salto de línea. Ojo: en cualquier cuadro de texto grande de Chrome (por ejemplo, el cuerpo del webmail) Enter también hace Ctrl + Enter; ahí usá Shift + Enter para bajar de línea.
 
