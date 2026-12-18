@@ -4,6 +4,9 @@ import android.app.Activity
 import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.verify.domain.DomainVerificationManager
+import android.content.pm.verify.domain.DomainVerificationUserState
+import android.os.Build
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -24,6 +27,8 @@ class MainActivity : Activity() {
 
     private lateinit var lista: LinearLayout
     private lateinit var aviso: TextView
+    private lateinit var avisoEnlaces: TextView
+    private lateinit var botonEnlaces: Button
     private val remotas = mutableMapOf<String, Version?>()
     private val progreso = mutableMapOf<String, String>()
     private var ocupado = false
@@ -73,6 +78,19 @@ class MainActivity : Activity() {
             setPadding(32, 24, 32, 24)
         }
         columna.addView(aviso)
+        avisoEnlaces = TextView(this).apply {
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            setPadding(32, 24, 32, 24)
+        }
+        columna.addView(avisoEnlaces, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = 16 })
+        botonEnlaces = Button(this).apply {
+            text = "Activar: enlaces de mis apps se abren en Mis apps"
+            setOnClickListener { abrirAjusteEnlaces() }
+        }
+        columna.addView(botonEnlaces)
         columna.addView(Button(this).apply {
             text = "Buscar versiones nuevas"
             setOnClickListener { buscar() }
@@ -104,11 +122,65 @@ class MainActivity : Activity() {
         setContentView(raiz)
         Instalador.alTerminar = { runOnUiThread { ocupado = false; progreso.clear(); dibujar() } }
         buscar()
+        atenderEnlace(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        atenderEnlace(intent)
+    }
+
+    /** Si se abrió desde un enlace de descarga, instala esa app directo. */
+    private fun atenderEnlace(intent: Intent?) {
+        val url = intent?.data?.toString() ?: return
+        intent.data = null
+        val app = APPS.firstOrNull { it.apk.equals(url, ignoreCase = true) }
+            ?: APPS.firstOrNull { url.lowercase().endsWith("/" + it.apk.substringAfterLast('/').lowercase()) }
+        if (app == null) {
+            android.widget.Toast.makeText(this, "Ese enlace no es de ninguna de tus apps", android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        if (ocupado) return
+        actualizar(app)
+    }
+
+    /** true si Android ya abre los enlaces de github.com con Mis apps. */
+    private fun enlacesActivados(): Boolean {
+        if (Build.VERSION.SDK_INT < 31) return true
+        return try {
+            val dvm = getSystemService(DomainVerificationManager::class.java)
+            val estado = dvm.getDomainVerificationUserState(packageName) ?: return false
+            estado.hostToStateMap["github.com"] == DomainVerificationUserState.DOMAIN_STATE_SELECTED
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun abrirAjusteEnlaces() {
+        try {
+            startActivity(Intent(Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, Uri.parse("package:$packageName")))
+        } catch (_: Exception) {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        }
+    }
+
+    private fun refrescarEnlaces() {
+        if (enlacesActivados()) {
+            avisoEnlaces.text = "✓ Los enlaces de descarga de tus apps se abren en Mis apps, no en Chrome."
+            avisoEnlaces.setBackgroundColor(0xFF1B5E20.toInt())
+            botonEnlaces.visibility = View.GONE
+        } else {
+            avisoEnlaces.text = "⚠ Falta un ajuste (una sola vez) para que los enlaces de tus apps abran Mis apps y no Chrome: tocá el botón de abajo. En la pantalla de Android que se abre, activá la opción de abrir enlaces y agregá github.com. Volvé con la flecha atrás: este cartel se pone verde."
+            avisoEnlaces.setBackgroundColor(0xFF8A4B00.toInt())
+            botonEnlaces.visibility = View.VISIBLE
+        }
     }
 
     override fun onResume() {
         super.onResume()
         refrescarAviso()
+        refrescarEnlaces()
         if (::lista.isInitialized) dibujar()
     }
 
