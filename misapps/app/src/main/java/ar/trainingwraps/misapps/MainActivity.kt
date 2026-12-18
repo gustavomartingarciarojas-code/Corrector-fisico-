@@ -1,0 +1,212 @@
+package ar.trainingwraps.misapps
+
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.Uri
+import android.os.Bundle
+import android.provider.Settings
+import android.view.Gravity
+import android.view.View
+import android.view.WindowInsets
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+
+/**
+ * Lista de las apps propias: versión instalada, versión disponible en GitHub
+ * y un botón para actualizar sin pasar por Chrome.
+ */
+class MainActivity : Activity() {
+
+    private lateinit var lista: LinearLayout
+    private lateinit var aviso: TextView
+    private val remotas = mutableMapOf<String, Version?>()
+    private val progreso = mutableMapOf<String, String>()
+    private var ocupado = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = Color.BLACK
+        window.navigationBarColor = Color.BLACK
+        window.decorView.setBackgroundColor(FONDO)
+
+        val columna = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 48, 48, 48)
+        }
+        columna.addView(TextView(this).apply {
+            text = "Mis apps"
+            textSize = 26f
+            setTextColor(TEXTO)
+        })
+        val version = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (_: Exception) { "?" }
+        columna.addView(TextView(this).apply {
+            text = "Versión $version · Actualiza tus apps sin pasar por Chrome."
+            textSize = 15f
+            setTextColor(TEXTO_SUAVE)
+            setPadding(0, 4, 0, 24)
+        })
+        aviso = TextView(this).apply {
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            setPadding(32, 24, 32, 24)
+        }
+        columna.addView(aviso)
+        columna.addView(Button(this).apply {
+            text = "Buscar versiones nuevas"
+            setOnClickListener { buscar() }
+        })
+        lista = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        columna.addView(lista)
+
+        val raiz = ScrollView(this).apply {
+            setBackgroundColor(FONDO)
+            clipToPadding = false
+            addView(columna)
+            setOnApplyWindowInsetsListener { v, insets ->
+                val b = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                v.setPadding(b.left, b.top, b.right, b.bottom)
+                insets
+            }
+        }
+        setContentView(raiz)
+        Instalador.alTerminar = { runOnUiThread { ocupado = false; progreso.clear(); dibujar() } }
+        buscar()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refrescarAviso()
+        if (::lista.isInitialized) dibujar()
+    }
+
+    override fun onDestroy() {
+        Instalador.alTerminar = null
+        super.onDestroy()
+    }
+
+    private fun refrescarAviso() {
+        if (packageManager.canRequestPackageInstalls()) {
+            aviso.visibility = View.GONE
+        } else {
+            aviso.visibility = View.VISIBLE
+            aviso.text = "⚠ Falta un permiso (se da una sola vez): al tocar Actualizar se abre la pantalla de Android; activá \"Permitir desde esta fuente\" y volvé con la flecha atrás."
+            aviso.setBackgroundColor(0xFF8A4B00.toInt())
+        }
+    }
+
+    private fun buscar() {
+        if (ocupado) return
+        remotas.clear()
+        progreso.clear()
+        dibujar()
+        Thread {
+            for (app in APPS) {
+                val v = Remoto.ultimaVersion(app)
+                runOnUiThread { remotas[app.paquete] = v; dibujar() }
+            }
+        }.start()
+    }
+
+    private fun instalada(paquete: String): Version? = try {
+        val info = packageManager.getPackageInfo(paquete, 0)
+        Version(info.longVersionCode, info.versionName ?: "?")
+    } catch (_: PackageManager.NameNotFoundException) {
+        null
+    }
+
+    private fun dibujar() {
+        lista.removeAllViews()
+        for (app in APPS) {
+            val local = instalada(app.paquete)
+            val consultado = remotas.containsKey(app.paquete)
+            val remota = remotas[app.paquete]
+
+            val (estado, color) = when {
+                progreso[app.paquete] != null -> progreso[app.paquete]!! to 0xFF1565C0.toInt()
+                !consultado -> "Consultando GitHub…" to 0xFF424242.toInt()
+                remota == null -> "Sin conexión con GitHub" to 0xFF424242.toInt()
+                local == null -> "No instalada en este equipo" to 0xFF424242.toInt()
+                remota.codigo > local.codigo -> "HAY VERSIÓN NUEVA" to 0xFFB26A00.toInt()
+                else -> "Al día" to 0xFF1B5E20.toInt()
+            }
+
+            val tarjeta = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(32, 24, 32, 24)
+                setBackgroundColor(TARJETA)
+            }
+            tarjeta.addView(TextView(this).apply {
+                text = app.nombre
+                textSize = 20f
+                setTextColor(TEXTO)
+            })
+            tarjeta.addView(TextView(this).apply {
+                text = "Instalada: ${local?.nombre ?: "—"}   ·   Disponible: ${remota?.nombre ?: "—"}"
+                textSize = 15f
+                setTextColor(TEXTO_SUAVE)
+                setPadding(0, 6, 0, 10)
+            })
+            val fila = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            fila.addView(TextView(this).apply {
+                text = estado
+                textSize = 15f
+                setTextColor(Color.WHITE)
+                setBackgroundColor(color)
+                setPadding(20, 10, 20, 10)
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            fila.addView(Button(this).apply {
+                text = when {
+                    local == null -> "Instalar"
+                    remota != null && remota.codigo > local.codigo -> "Actualizar"
+                    else -> "Reinstalar"
+                }
+                isEnabled = !ocupado
+                setOnClickListener { actualizar(app) }
+            })
+            tarjeta.addView(fila)
+
+            lista.addView(tarjeta, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = 24 })
+        }
+    }
+
+    private fun actualizar(app: AppPropia) {
+        if (!packageManager.canRequestPackageInstalls()) {
+            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+            return
+        }
+        ocupado = true
+        progreso[app.paquete] = "Bajando… 0 %"
+        dibujar()
+        Thread {
+            try {
+                val apk = Instalador.bajar(this, app) { pct ->
+                    runOnUiThread { progreso[app.paquete] = "Bajando… $pct %"; dibujar() }
+                }
+                runOnUiThread { progreso[app.paquete] = "Instalando…"; dibujar() }
+                Instalador.instalar(this, app, apk)
+            } catch (e: Exception) {
+                runOnUiThread {
+                    ocupado = false
+                    progreso[app.paquete] = "Error: ${e.message ?: "sin conexión"}"
+                    dibujar()
+                }
+            }
+        }.start()
+    }
+
+    companion object {
+        private const val FONDO = 0xFF121212.toInt()
+        private const val TARJETA = 0xFF1E1E1E.toInt()
+        private const val TEXTO = 0xFFEDEDED.toInt()
+        private const val TEXTO_SUAVE = 0xFFB0B0B0.toInt()
+    }
+}
