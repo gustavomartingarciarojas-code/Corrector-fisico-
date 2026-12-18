@@ -53,6 +53,16 @@ class CorrectorIME : InputMethodService() {
     /** Nunca pasar a la pantalla blanca completa de edición (aparecía al tocar un campo con la tablet en horizontal). */
     override fun onEvaluateFullscreenMode(): Boolean = false
 
+    /**
+     * v1.11 — Nunca mostrar la ventana del teclado en pantalla.
+     * Este teclado no dibuja nada: si Android abre su ventana, abajo queda una
+     * barra clara vacía con la flechita ⌄ y el globo. Las teclas del teclado
+     * Bluetooth le siguen llegando igual con la ventana cerrada.
+     */
+    override fun onEvaluateInputViewShown(): Boolean = false
+
+    override fun onShowInputRequested(flags: Int, configChange: Boolean): Boolean = false
+
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
         limpiarUltima()
