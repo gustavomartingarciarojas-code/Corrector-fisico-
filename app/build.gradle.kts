@@ -11,8 +11,8 @@ android {
         applicationId = "ar.trainingwraps.corrector"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "1.11"
+        versionCode = 13
+        versionName = "1.12"
     }
 
     // Firma fija: así las próximas versiones se instalan encima sin desinstalar.

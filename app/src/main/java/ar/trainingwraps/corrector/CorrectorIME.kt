@@ -23,9 +23,10 @@ import android.widget.Toast
  * Además, si el cursor está pegado a otra letra (en el medio de una palabra),
  * no se corrige nada.
  *
- * Deshacer y aprender: si una corrección no gustó, apretar Retroceso UNA vez
- * inmediatamente después restaura la palabra original y la agrega al
- * diccionario personal, para que no la vuelva a tocar.
+ * v1.12 — Retroceso es siempre un Retroceso normal. Antes, apretarlo justo
+ * después de una corrección deshacía la corrección y guardaba la palabra mal
+ * escrita en "Mis palabras" (así se llenó la lista de faltas de ortografía).
+ * Ahora las palabras se agregan solo a mano, desde la app.
  */
 class CorrectorIME : InputMethodService() {
 
@@ -46,6 +47,7 @@ class CorrectorIME : InputMethodService() {
     override fun onCreate() {
         super.onCreate()
         corrector = Corrector(this)
+        PalabrasPropias.limpiezaUnica(this)
         // Aviso visible: confirma que el teclado que quedó elegido es este.
         Toast.makeText(this, "Corrector físico activo", Toast.LENGTH_SHORT).show()
     }
@@ -81,15 +83,6 @@ class CorrectorIME : InputMethodService() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        // Deshacer con Retroceso justo después de una corrección (y aprender la palabra).
-        if (keyCode == KeyEvent.KEYCODE_DEL && ultimaCorregida != null) {
-            if (deshacerYAprender()) {
-                teclaConsumida = keyCode
-                return true // la tecla Retroceso ya hizo su trabajo
-            }
-            return super.onKeyDown(keyCode, event)
-        }
-
         // En Chrome, campos de varias líneas (claude.ai): Enter = Ctrl+Enter (enviar); Shift+Enter = salto de línea.
         if (esEnter(keyCode) && event.repeatCount == 0 && !event.isShiftPressed &&
             !event.isCtrlPressed && !event.isAltPressed && enClaudeWeb()
@@ -215,28 +208,6 @@ class CorrectorIME : InputMethodService() {
         ultimaOriginal = palabra
         ultimaCorregida = corregida
         ultimoDisparador = disparador
-        return true
-    }
-
-    /** Restaura la palabra original y la agrega al diccionario personal. */
-    private fun deshacerYAprender(): Boolean {
-        val corregida = ultimaCorregida ?: return false
-        val original = ultimaOriginal ?: return false
-        val disparador = ultimoDisparador
-        limpiarUltima()
-        val ic = currentInputConnection ?: return false
-        val esperado = corregida + disparador
-        val antes = ic.getTextBeforeCursor(esperado.length, 0)?.toString()
-        if (antes != esperado) return false
-
-        ic.beginBatchEdit()
-        ic.deleteSurroundingText(esperado.length, 0)
-        ic.commitText(original + disparador, 1)
-        ic.endBatchEdit()
-
-        if (PalabrasPropias.agregar(this, original)) {
-            Toast.makeText(this, "\"$original\" agregada a Mis palabras", Toast.LENGTH_SHORT).show()
-        }
         return true
     }
 

@@ -8,7 +8,7 @@ Teclado para Android (IME) con corrector ortográfico en español, pensado para 
 - Al apretar **espacio**, Enter o un signo de puntuación, revisa la última palabra:
   - Repone tildes: `medico` → `médico`, `aplicacion` → `aplicación`.
   - Corrige errores de una letra: `vinlo` → `vinilo`.
-- **Deshacer:** Retroceso una vez, inmediatamente después de una corrección, restaura la palabra original.
+- **Mis palabras:** las palabras que no tiene que corregir se agregan a mano desde la app. Retroceso borra normal y no guarda nada.
 - No corrige en campos de contraseña, mail ni direcciones web.
 - No toca palabras con mayúscula inicial desconocidas (marcas y nombres propios quedan en paz).
 - Diccionario: 49.525 palabras en español con frecuencia de uso (corpus OpenSubtitles, proyecto FrequencyWords, licencia CC-BY).

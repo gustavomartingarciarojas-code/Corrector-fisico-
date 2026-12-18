@@ -27,6 +27,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        PalabrasPropias.limpiezaUnica(this)
 
         // Modo oscuro siempre: fondo negro, barras del sistema negras e íconos claros,
         // así los tres botones de abajo se ven bien.
@@ -71,7 +72,7 @@ class MainActivity : Activity() {
                 2. Tocá "Elegir teclado" y seleccioná "Corrector físico".
                 3. Listo: escribí con tu teclado Bluetooth. Corrige al apretar espacio.
 
-                Si una corrección no te gusta, apretá Retroceso una vez: vuelve la palabra original y queda guardada en "Mis palabras", así no la vuelve a corregir.
+                Si una palabra no querés que la corrija nunca (argentinismo, nombre, marca, término del rubro), agregala abajo en "Mis palabras". Retroceso borra normal: no guarda nada.
 
                 En Chrome (claude.ai): Enter envía el mensaje y Shift + Enter hace un salto de línea. Ojo: en cualquier cuadro de texto grande de Chrome (por ejemplo, el cuerpo del webmail) Enter también hace Ctrl + Enter; ahí usá Shift + Enter para bajar de línea.
 
@@ -162,7 +163,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        // Puede haber palabras nuevas aprendidas con Retroceso desde el teclado.
+        // Refresca la lista y el estado al volver a la app.
         if (::lista.isInitialized) refrescarLista()
         if (::estado.isInitialized) refrescarEstado()
     }
